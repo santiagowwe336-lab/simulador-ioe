@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Simulador IoE com BESS</title>
+<meta name="description" content="Simulador interativo de uma arquitetura Internet of Energy com bateria (BESS), em oito situações.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--zone:light-dark(#eef2ff,#131930);--ink:light-dark(#0c1020,#eef1fb);--soft:light-dark(#4b5268,#a9b1c9);--line:light-dark(#cdd5ee,#2b3454);--strip:light-dark(#1240e0,#0f2fa3);--prop:light-dark(#1240e0,#6f8cff);--ref:light-dark(#d9541e,#e07030);--sem:light-dark(#00897b,#2f9f8f);--sun:light-dark(#a87400,#e5b53a);--on:light-dark(#fff,#0a0d18)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.1;margin:0;text-wrap:balance}
+h2{font-size:clamp(24px,3.4vw,32px)}h3{font-size:18px}p{margin:0;max-width:68ch}
+.band{padding:clamp(24px,3.4vw,48px) max(16px,calc((100% - 1240px)/2),4vw)}.zone{background:var(--zone)}
+button,select{font:inherit;color:inherit;min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:8px 14px;cursor:pointer}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.scroll{overflow-x:auto}.soft{color:var(--soft)}svg{display:block;width:100%}svg text{fill:var(--ink);font-family:Inter,sans-serif}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--strip);color:#fff;padding-block:20px!important;display:grid;gap:14px}
+header h1{font-size:clamp(24px,3.2vw,34px)}header p{color:#e3e9ff}
+.cens{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.cens button{background:transparent;color:#fff;border-color:#ffffff80;text-align:left;line-height:1.25;padding:9px 12px;font-weight:500}
+.cens button[aria-pressed=true]{background:#fff;color:#0c1020;border-color:#fff}
+.vis{display:flex;border-bottom:1px solid var(--line);padding-block:0!important;gap:4px;background:var(--zone)}
+.vis button{border:0;border-bottom:4px solid transparent;border-radius:0;background:none;min-height:52px;padding-inline:clamp(10px,2vw,20px)}
+.vis button[aria-pressed=true]{border-bottom-color:var(--prop);font-weight:600}
+@media(max-width:560px){.cens{grid-template-columns:repeat(2,minmax(0,1fr))}.cens button{padding:8px 10px;font-size:15px}}
+</style>
+<header class="band">
+  <h1>Simulador IoE com BESS</h1>
+  <p>Escolha uma situação e veja como a bateria reage.</p>
+  <div class="cens" id="cens" role="group" aria-label="Situação simulada"></div>
+</header>
+<nav class="vis band" aria-label="Partes da página"><button id="v-entender">Entender</button><button id="v-testar">Testar</button><button id="v-detalhes">Detalhes técnicos</button></nav>
+
+<style>
+main>section{display:grid;gap:22px}
+.resp{font-size:clamp(18px,2.2vw,21px);line-height:1.4;max-width:60ch}
+.bars{display:grid;gap:12px}.bars h3{font-size:16px;font-family:inherit}
+.bar{display:grid;grid-template-columns:112px minmax(0,1fr);gap:4px 14px;align-items:center}
+.bar>span{font-weight:500}.bar div{display:flex;align-items:center;gap:10px}.bar i{height:26px;background:var(--c);border-radius:0 4px 4px 0;min-width:3px;flex:none}.bar b{white-space:nowrap;font-size:18px}
+.bars small{font-size:14px;color:var(--soft)}
+.passo{display:grid;gap:14px;background:var(--zone);padding:clamp(14px,2.4vw,26px)}
+.leg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:start}.leg p{font-size:17px;min-height:4.6em}.leg strong{font:600 20px/1.3 "Space Grotesk",Inter,sans-serif;display:block;margin-bottom:4px}
+.nav{display:flex;gap:8px}.go{background:var(--prop);color:var(--on);border-color:var(--prop);font-weight:600}button:disabled{opacity:.45;cursor:default}
+.par{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.par.um{grid-template-columns:minmax(0,560px)}
+.par figure{margin:0;background:var(--bg);border-top:4px solid var(--c);padding:12px 14px}
+.par figcaption{margin-bottom:6px;line-height:1.35}.par figcaption b{font:600 18px "Space Grotesk",Inter,sans-serif;display:block}.par figcaption span{font-size:14px;color:var(--soft)}
+.fl{fill:none;stroke-dasharray:10 6;animation:f 1s linear infinite}@keyframes f{to{stroke-dashoffset:-16}}
+.nota{font-size:14px;color:var(--soft);max-width:80ch}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px}.key i{display:inline-block;width:18px;height:0;border-top:3px solid var(--c);margin-right:6px;vertical-align:4px}
+.licao{display:grid;gap:8px}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--prop);cursor:pointer;background:none}
+summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:500;text-decoration:underline;text-underline-offset:3px}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:9px 10px;text-align:right;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}th{font-weight:600}
+@media(max-width:620px){.par{grid-template-columns:minmax(0,1fr)}.leg{grid-template-columns:minmax(0,1fr)}.leg p{min-height:0}.nav button{flex:1}.bar{grid-template-columns:minmax(0,1fr)}table{font-size:13px}th,td{padding:8px 5px}}
+</style>
+<main>
+<section class="band" id="entender">
+  <div style="display:grid;gap:12px"><h2 id="q"></h2><p class="resp" id="a"></p></div>
+  <div class="bars" id="eb"></div>
+  <div class="passo">
+    <div class="leg"><div aria-live="polite"><strong id="pt"></strong><p id="px"></p></div><div class="nav"><button id="ant">Anterior</button><button id="prox" class="go">Próximo</button></div></div>
+    <div class="par" id="ep"></div>
+    <p class="nota" id="en"></p>
+  </div>
+  <div style="display:grid;gap:8px"><h3 id="egt"></h3><div class="key" id="ek"></div><svg id="eg" height="230" role="img" aria-label="Gráfico da situação"></svg></div>
+  <div class="licao"><h3>O que isso ensina</h3><p id="li"></p></div>
+  <div class="nav" style="flex-wrap:wrap"><button id="irteste" class="go">Testar esta situação</button><button id="seg"></button></div>
+</section>
+
+<style>
+.duas{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,56px)}.duas>div{display:grid;gap:18px;align-content:start}@media(max-width:860px){.duas{grid-template-columns:minmax(0,1fr)}}
+.perg{display:grid;gap:8px}.perg button{text-align:left}
+.sl{display:grid;gap:10px}.sl label{display:flex;justify-content:space-between;gap:12px;font-weight:500}.sl output{font-weight:600;white-space:nowrap}.sl small{display:block;font-size:14px;color:var(--soft);line-height:1.4}
+</style>
+<section class="band" id="testar">
+  <div style="display:grid;gap:12px"><h2>E se fosse diferente?</h2><p>Escolha uma pergunta ou mova um controle. O resultado muda na hora. São explorações, não resultados do TCC.</p></div>
+  <div class="duas">
+    <div><div class="perg" id="perg"></div><div class="sl" id="sl"></div><details id="mais"><summary>Mais controles</summary><div class="sl" id="sl2"></div></details><button id="volta">Voltar aos valores do TCC</button></div>
+    <div><div class="bars" id="tb"></div><p id="tx" role="status"></p>
+      <div id="tdia" style="display:grid;gap:8px"><h3 id="tgt"></h3><div class="key" id="tk"></div><svg id="tg" height="230" role="img" aria-label="Gráfico do dia com os valores escolhidos"></svg></div>
+      <div style="display:grid;gap:8px"><h3 id="tst"></h3><svg id="ts" height="260" role="img" aria-label="Resultado para cada valor do controle"></svg><p id="tsx"></p></div>
+      <details><summary>Todos os indicadores</summary><div class="scroll"><table id="tt"></table></div></details>
+    </div>
+  </div>
+</section>
+
+<style>
+.ctl{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:8px;align-items:center}
+@media(max-width:620px){.ctl{grid-template-columns:repeat(3,auto)}.ctl input{grid-column:1/-1;grid-row:1}}
+#regras{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+#regras li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:9px 12px;border-bottom:1px solid var(--line)}
+#regras small{grid-column:1/-1;font-size:14px;color:var(--soft)}
+#regras .agiu{background:var(--prop);color:var(--on)}#regras .agiu small{color:inherit}#regras .fora{color:var(--soft)}#regras em{font-style:normal;font-size:14px}#regras b{font-weight:500}
+.seg{display:flex}.seg button{border-radius:0;margin-left:-1px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.graf{position:relative;touch-action:pan-y;cursor:crosshair}#dica{position:absolute;top:4px;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.45;padding:6px 10px;border-radius:4px;white-space:nowrap}
+</style>
+<section class="band" id="detalhes">
+  <div style="display:grid;gap:12px"><h2 id="dt"></h2><p>Percorra os 672 intervalos de 15 minutos da semana, com os valores originais do TCC. Toque nos gráficos para mudar o instante.</p></div>
+  <div class="ctl"><button id="play" class="go" style="min-width:104px">Rodar</button><button id="menos" aria-label="Voltar 15 minutos">−15 min</button><input type="range" id="tempo" min="0" max="671" aria-label="Instante da semana"><button id="mais15" aria-label="Avançar 15 minutos">+15 min</button></div>
+  <div class="duas">
+    <div><h3 id="dh"></h3><p id="dref"></p><div id="dregras" style="display:grid;gap:10px"><p>A proposta testa as regras de cima para baixo. A primeira que vale decide.</p><ol id="regras"></ol></div></div>
+    <div><div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center"><div class="key" id="dk"></div><div class="seg" role="group" aria-label="Período do gráfico"><button id="vd">Dia</button><button id="vs">Semana</button></div></div>
+      <div class="graf" id="graf"><h3>Potência comprada da rede (kW)</h3><svg id="g1" height="230" role="img" aria-label="Potência comprada da rede"></svg><div id="dsoc"><h3>Carga da bateria, SoC (%)</h3><svg id="g2" height="210" role="img" aria-label="Carga da bateria"></svg></div><div id="dica" hidden></div></div>
+      <details id="det"><summary>Ver o dia em tabela</summary><div class="scroll" style="max-height:340px;overflow-y:auto"><table id="tab"></table></div></details></div>
+  </div>
+  <div style="display:grid;gap:8px"><h3>Indicadores da semana</h3><div class="scroll"><table id="res"></table></div></div>
+  <div class="duas">
+    <div><h3>Confere com o TCC?</h3><p>Sim. O cálculo foi comparado com os 672 intervalos gravados de cada estratégia, nos oito cenários. A maior diferença foi de 0,0002, em kW ou pontos de carga da bateria.</p><p>Esta página usa a primeira das 30 repetições. Por isso os números ficam próximos das médias do texto, mas não são iguais.</p><p>O tempo de resposta do C08 é a exceção: no TCC ele é sorteado, e aqui é calculado pela fórmula.</p></div>
+    <div><div class="scroll"><table id="conf"></table></div></div>
+  </div>
+  <div style="display:grid;gap:8px"><h3>O que o modelo não cobre</h3><p>As séries são sintéticas, não medições. Desgaste da bateria, tributos, demanda contratada e investimento ficam fora do custo. Tempo de resposta e consumo dos equipamentos vêm de coeficientes assumidos.</p><p>As regras e a arquitetura mudam juntas, então a comparação não separa o efeito de cada uma.</p><p class="soft">Baseado no TCC de Santiago Henrique da Silva, Engenharia da Computação, UFRPE, 2026.</p></div>
+</section>
+</main>
+<script src="dados.js"></script>
+<script src="modelo.js"></script>
+<script src="historias.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>
